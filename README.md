@@ -71,23 +71,7 @@
 - xAI API 키 ([xAI Console](https://console.x.ai))
 - Gemini API 키 ([Google AI Studio](https://aistudio.google.com/apikey))
 
-### 2. 환경 변수
-
-```bash
-cp .env.example .env.local
-```
-
-| 이름 | 설명 |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable 키(`sb_publishable_`). 브라우저가 서명 URL로 업로드할 때 씁니다 |
-| `SUPABASE_SECRET_KEY` | Supabase secret 키(`sb_secret_`). 서버 전용. 작업 생성, 영상 다운로드에 씁니다 |
-| `XAI_API_KEY` | 서버 전용. 음성 인식에 씁니다 |
-| `GEMINI_API_KEY` | 서버 전용 |
-| `GEMINI_MODEL` | 선택. 기본값 `gemini-3.5-flash` |
-| `DAILY_JOB_LIMIT` | 선택. 하루 최대 분석 수, 기본값 50 |
-
-### 3. 데이터베이스
+### 2. 데이터베이스
 
 `supabase/migrations/`의 SQL을 Supabase SQL Editor에서 순서대로 실행하거나, Supabase CLI로 반영합니다.
 
@@ -98,7 +82,7 @@ supabase db push
 
 `jobs` 테이블과 비공개 버킷 `videos`가 만들어집니다.
 
-### 4. 실행
+### 3. 실행
 
 ```bash
 yarn install

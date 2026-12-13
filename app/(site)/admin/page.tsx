@@ -6,7 +6,6 @@ import { EXPERIMENT_INFO, type Mode } from "@/feature/experiments/config";
 import { getModes } from "@/feature/experiments/repo";
 import { experimentStats, type VariantStats } from "@/feature/experiments/metrics";
 import { PRICE, costKrw, tokensByApproach, type Tokens } from "@/feature/experiments/cost";
-import { isAdmin } from "@/feature/experiments/admin";
 import { changeMode, toggleExample } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -79,17 +78,16 @@ function CostAnalysis({ jobs }: { jobs: { usage: Parameters<typeof tokensByAppro
   );
 }
 
-function ModeToggle({ experiment, current, editable }: { experiment: ExperimentKey; current: Mode; editable: boolean }) {
+function ModeToggle({ experiment, current }: { experiment: ExperimentKey; current: Mode }) {
   return (
-    <form action={changeMode} className="grid grid-cols-3 rounded-full border border-line bg-panel p-1" title={editable ? undefined : "관리자 링크로 들어오면 바꿀 수 있습니다"}>
+    <form action={changeMode} className="grid grid-cols-3 rounded-full border border-line bg-panel p-1">
       <input type="hidden" name="key" value={experiment} />
       {(["A", "split", "B"] as const).map((m) => (
         <button
           key={m}
           name="mode"
           value={m}
-          disabled={!editable}
-          className={`h-8 rounded-full px-3 text-sm font-bold disabled:cursor-not-allowed ${current === m ? "bg-fg text-white" : "text-mute enabled:hover:text-fg"}`}
+          className={`h-8 rounded-full px-3 text-sm font-bold ${current === m ? "bg-fg text-white" : "text-mute hover:text-fg"}`}
         >
           {MODE_LABEL[m]}
         </button>
@@ -124,9 +122,9 @@ function previewHref(jobId: string, key: ExperimentKey, v: "A" | "B") {
 }
 
 // A/B 실험 관리. 실험마다 그룹 배정을 바꾸고, 그룹별 클릭률과 결제율을 본다.
-// 보기는 누구나, 바꾸기는 /admin?key= 링크로 들어온 브라우저만 된다
+// 검토자가 직접 바꿔 볼 수 있도록 누구나 보고 바꿀 수 있다
 export default async function AdminPage() {
-  const [modes, stats, jobs, editable] = await Promise.all([getModes(), experimentStats(), listRecentJobs(20), isAdmin()]);
+  const [modes, stats, jobs] = await Promise.all([getModes(), experimentStats(), listRecentJobs(20)]);
   const latest = jobs.find((j) => (j.result as JobResult | null)?.version === 2);
 
   return (
@@ -135,9 +133,6 @@ export default async function AdminPage() {
       <p className="mt-2 text-mute">
         반반이면 방문자(기기와 브라우저 쿠키)마다 그룹이 정해지고, 새로 만드는 작업부터 적용됩니다. 비율은 결과 화면을 본 작업 기준입니다.
       </p>
-      {!editable && (
-        <p className="mt-4 rounded-xl bg-panel-2 px-4 py-3 text-sm text-mute">보기 전용입니다. 그룹 배정을 바꾸려면 받은 관리자 링크로 들어와 주세요.</p>
-      )}
 
       <div className="mt-8 flex flex-col gap-5">
         {EXPERIMENTS.map((key) => {
@@ -151,7 +146,7 @@ export default async function AdminPage() {
                   <p className="mt-1 text-sm text-mute">핵심 지표: {info.metric}</p>
                 </div>
                 <div className="flex flex-col items-end gap-2">
-                  <ModeToggle experiment={key} current={modes[key]} editable={editable} />
+                  <ModeToggle experiment={key} current={modes[key]} />
                   {latest && (
                     <p className="flex gap-3 text-xs">
                       <Link href={previewHref(latest.id, key, "A")} className="text-mute underline hover:text-fg">
@@ -222,17 +217,13 @@ export default async function AdminPage() {
                   <span className="font-mono text-xs text-dim">
                     배정 {EXPERIMENTS.map((k) => `${k}:${job.variants[k] ?? "-"}`).join(" ")}
                   </span>
-                  {editable ? (
-                    <form action={toggleExample}>
-                      <input type="hidden" name="id" value={job.id} />
-                      <input type="hidden" name="on" value={job.is_example ? "0" : "1"} />
-                      <button className={`rounded-full px-3 py-1 text-xs font-bold ${job.is_example ? "bg-brand text-white" : "border border-line text-mute"}`}>
-                        {job.is_example ? "예시로 지정됨" : "예시로 지정"}
-                      </button>
-                    </form>
-                  ) : (
-                    job.is_example && <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand">예시</span>
-                  )}
+                  <form action={toggleExample}>
+                    <input type="hidden" name="id" value={job.id} />
+                    <input type="hidden" name="on" value={job.is_example ? "0" : "1"} />
+                    <button className={`rounded-full px-3 py-1 text-xs font-bold ${job.is_example ? "bg-brand text-white" : "border border-line text-mute"}`}>
+                      {job.is_example ? "예시로 지정됨" : "예시로 지정"}
+                    </button>
+                  </form>
                 </span>
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

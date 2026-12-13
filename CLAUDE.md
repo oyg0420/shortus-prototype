@@ -4,6 +4,8 @@
 
 쇼더스(ShortUs) 제품 개선 과제의 가설을 확인하는 프로토타입이다. 유튜브 링크를 넣으면 Gemini가 말을 받아 적고 제목을 만들어, 가설별 A/B 결과를 한 화면에서 비교한다.
 
+과제 안내는 `docs/assignment.md`, 보고서 초안은 `docs/report.md`, 재현할 쇼더스 화면 흐름은 `docs/shortus-flow.md`에 있다. 작업 전에 필요한 부분을 읽는다.
+
 실제 쇼더스 코드와 사용자 데이터는 볼 수 없다. 그래서 이 프로토타입의 목적은 **기능이 동작하는지, 개선 가능성이 있는지** 보여 주는 것이다. 전환율은 측정하지 않는다.
 
 ## 이 저장소는 공개된다
@@ -45,7 +47,9 @@
    3. 결과, 호출별 토큰 사용량(`usageMetadata`)과 시간을 `jobs`에 저장한다
 
    말이 없는 영상은 대본이 비어 A, B가 엉뚱하게 나온다. 이것이 1-3에서 보여 줄 기존 방식의 한계이므로 막지 않는다. 화면에 "음성이 감지되지 않음"만 표시한다
-3. `/jobs/[id]`: 유튜브 플레이어 + 워터마크 토글, 제목 비교, 예상과 실제 시간
+3. `/jobs/[id]`: 분석 중이면 제작 화면(`feature/youtube/Making`, 원형 진행률, 단계, 예상과 경과 시간), 끝나면 결과 화면(`app/jobs/[id]/ResultView`, 쇼츠 미리보기 + 워터마크 토글 + 제목 후보 + 저장 버튼 + Pro 기능)
+
+화면 흐름은 쇼더스와 같이 랜딩 → 제작 → 결과다. 제작 화면이 분석 요청을 보내고, 409(이미 분석 중)면 3초마다 `router.refresh()`로 끝났는지 본다.
 
 `jobs` 테이블은 RLS를 켜고 정책을 두지 않는다. 서버만 secret 키(`service_role`)로 읽고 쓴다. 새 Supabase 프로젝트는 테이블 권한을 자동으로 주지 않으므로 `grant`를 마이그레이션에 함께 둔다.
 
@@ -62,9 +66,10 @@
 
 ```
 app/        페이지와 라우트(API 포함). 화면을 조립만 하고 로직을 두지 않는다
-feature/    도메인별 코드. feature/jobs, feature/youtube(입력), feature/analysis, feature/watermark
+feature/    도메인별 코드. feature/jobs, feature/youtube(링크 입력, 제작 화면), feature/analysis, feature/watermark
             도메인 안에 그 도메인의 컴포넌트, 서버 함수, 타입을 함께 둔다
-ui/         도메인을 모르는 공통 컴포넌트. 예: ui/Button.tsx
+ui/         도메인을 모르는 공통 컴포넌트. ui/Button, ui/PhoneFrame
+docs/       과제 안내, 보고서 초안, 쇼더스 화면 흐름
 ui/layout/  Header, Body, Footer
 lib/        외부 서비스 클라이언트. lib/supabase/server, lib/ai/gemini
 ```
@@ -75,7 +80,7 @@ lib/        외부 서비스 클라이언트. lib/supabase/server, lib/ai/gemini
 
 ## 디자인 토큰
 
-- 색과 크기 토큰은 `app/globals.css`의 `@theme` 한 곳에 둔다. 값은 쇼더스 랜딩의 CSS 변수를 따른다
+- 색과 크기 토큰은 `app/globals.css`의 `@theme` 한 곳에 둔다. 값은 쇼더스 서비스 화면과 랜딩 CSS 변수를 따른다
 - 화면 코드에 hex나 `zinc-500` 같은 기본 팔레트를 쓰지 않는다. 토큰 이름만 쓴다
 
 | 토큰 | 용도 |
@@ -86,15 +91,17 @@ lib/        외부 서비스 클라이언트. lib/supabase/server, lib/ai/gemini
 | `brand`, `brand-deep`, `brand-soft` | 강조색, 눌림, 옅은 강조 바탕 |
 | `amber` | 두 번째 강조색 |
 | `success`, `warning`, `info`, `danger` | 상태 |
-| `bg-hot`, `shadow-hot` | 주요 행동 버튼 하나에만 쓰는 그라데이션 |
+| `bg-hot`, `shadow-hot` | 주요 행동 버튼(빨강 바탕과 그림자) |
+| `frame` | 쇼츠 미리보기 틀(`ui/PhoneFrame`) |
 | `rounded-card`, `max-w-wrap` | 카드 모서리 14px, 본문 최대 폭 1180px |
 
 - 글꼴은 Pretendard(`pretendard` 패키지, `next/font/local`)
-- 다크 테마 하나만 쓴다
+- 밝은 테마 하나만 쓴다. 쇼츠 미리보기 틀만 `frame`(검정)을 쓴다
 
 ## 화면과 문구
 
-- 쇼더스와 같은 톤(어두운 바탕, 빨강 강조)으로 만들어 실제 제품에 붙였을 때의 모습을 보여 준다. 다만 쇼더스 로고, 회사 정보는 쓰지 않고 푸터에 공식 서비스가 아님을 밝힌다
+- 쇼더스 서비스 화면과 같은 톤(밝은 바탕, 빨강 버튼)으로 만들어 실제 제품에 붙였을 때의 모습을 보여 준다. 과제 안내가 화면 재현을 허용하므로 워터마크(`feature/watermark/ShortUsMark`)는 실제 모양을 따른다. 회사 정보는 쓰지 않고 푸터에 공식 서비스가 아님을 밝힌다
+- 워터마크 A(기존)는 영상 위에서 살짝 아래, 오른쪽에서 살짝 안쪽에 작게, 투명도 0.7. B(신규)는 쇼츠 화면 아래쪽 가운데에 크게
 - 흔한 AI 서비스 느낌(보라색 그라데이션, 반짝이 아이콘, 글래스 카드)을 쓰지 않는다. 결과물과 비교가 주인공인 화면으로 만든다
 - 안내 문구는 합니다체, 마침표와 쉼표만 쓴다. 물결(~)과 가운뎃점(·)을 쓰지 않는다
 - 화면은 모바일 너비에서도 깨지지 않게 한다

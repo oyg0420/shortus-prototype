@@ -27,6 +27,16 @@ export async function createJob(input: {
   return data.id as string;
 }
 
+export async function createYoutubeJob(url: string, estimatedSec: number) {
+  const { data, error } = await createServerClient()
+    .from("jobs")
+    .insert({ source_type: "youtube", source_url: url, estimated_sec: estimatedSec })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
+
 export async function getJob(id: string): Promise<Job | null> {
   const { data, error } = await createServerClient().from("jobs").select("*").eq("id", id).maybeSingle();
   if (error) throw error;

@@ -15,6 +15,9 @@ export function estimateSeconds(fileBytes: number, durationSec: number) {
   return Math.ceil(upload + analysis);
 }
 
+// 유튜브는 길이를 미리 알 수 없어 앞 3분만 분석하고, 예상 시간도 3분 기준으로 잡는다
+export const YOUTUBE_ESTIMATED_SEC = estimateSeconds(0, MAX_DURATION_SEC);
+
 export function dailyJobLimit() {
   const n = Number(process.env.DAILY_JOB_LIMIT);
   return Number.isFinite(n) && n > 0 ? n : 50;

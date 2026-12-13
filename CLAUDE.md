@@ -16,7 +16,7 @@
 - `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`는 서버 코드에서만 읽는다. `NEXT_PUBLIC_` 접두사를 붙이지 않는다
 - 스키마는 `supabase/migrations/`의 SQL로만 만든다. 대시보드에서 직접 만들지 않는다. 리뷰어가 같은 SQL로 재현할 수 있어야 한다
 - 다른 프로젝트(찍답 등)의 코드를 옮길 때는 그 프로젝트의 도메인, 이름, 내부 주석을 지우고 이 과제에 필요한 부분만 남긴다
-- 로그인이 없는 공개 배포라 누구나 Gemini 비용을 쓸 수 있다. Gemini에는 영상 앞 3분만 보이고, 서버에서 하루 작업 수(`DAILY_JOB_LIMIT`)를 검사한다
+- 만들기는 로그인 없이 되므로 누구나 Gemini 비용을 쓸 수 있다. Gemini에는 영상 앞 3분만 보이고, 서버에서 하루 작업 수(`DAILY_JOB_LIMIT`)를 검사한다
 
 ## 가설과 기능
 
@@ -33,7 +33,7 @@
 ## 기술 선택
 
 - **Next.js 16 (App Router), Vercel:** Gemini 키를 서버에 숨겨야 하고 배포가 가장 빠르다
-- **Supabase:** `jobs` 테이블만 쓴다. 로그인은 쓰지 않는다
+- **Supabase:** `jobs` 테이블과 Authentication(이메일 매직 링크)을 쓴다
 - **Gemini:** 공개 유튜브 주소를 직접 받아 화면과 소리를 함께 본다. 받아쓰기, 제목 생성 모두 Gemini로 한다
 - **영상 파일 업로드는 하지 않는다:** 유튜브 링크만으로 가설을 확인할 수 있어 업로드, Storage, STT를 뺐다(2026-12-13)
 - **Tailwind CSS:** 속도 우선
@@ -51,6 +51,8 @@
 
 화면 흐름은 쇼더스와 같이 랜딩 → 제작 → 결과다. 제작 화면이 분석 요청을 보내고, 409(이미 분석 중)면 3초마다 `router.refresh()`로 끝났는지 본다.
 
+가입은 결과 화면의 [무료 가입하고 저장하기]에서만 요구한다(쇼더스처럼 만들기까지는 가입 없이 된다). 로그인하지 않았으면 `/login?next=/jobs/[id]?save=1`로 보내고, 매직 링크가 `/auth/callback`을 거쳐 돌아오면 결과 화면이 이어서 `POST /api/jobs/[id]/save`로 작업에 `user_id`를 연결한다. 세션 쿠키 갱신은 `proxy.ts`가 한다. 로그인 여부는 `lib/supabase/auth.ts`(publishable 키, 쿠키)로 보고, 쓰기는 secret 키 클라이언트로 한다.
+
 `jobs` 테이블은 RLS를 켜고 정책을 두지 않는다. 서버만 secret 키(`service_role`)로 읽고 쓴다. 새 Supabase 프로젝트는 테이블 권한을 자동으로 주지 않으므로 `grant`를 마이그레이션에 함께 둔다.
 
 ## Gemini 사용 규칙
@@ -66,12 +68,12 @@
 
 ```
 app/        페이지와 라우트(API 포함). 화면을 조립만 하고 로직을 두지 않는다
-feature/    도메인별 코드. feature/jobs, feature/youtube(링크 입력, 제작 화면), feature/analysis, feature/watermark
+feature/    도메인별 코드. feature/jobs, feature/youtube(링크 입력, 제작 화면), feature/analysis, feature/watermark, feature/auth
             도메인 안에 그 도메인의 컴포넌트, 서버 함수, 타입을 함께 둔다
 ui/         도메인을 모르는 공통 컴포넌트. ui/Button, ui/PhoneFrame
 docs/       과제 안내, 보고서 초안, 쇼더스 화면 흐름
 ui/layout/  Header, Body, Footer
-lib/        외부 서비스 클라이언트. lib/supabase/server, lib/ai/gemini
+lib/        외부 서비스 클라이언트. lib/supabase(server: secret 키, auth: 로그인 쿠키, browser), lib/ai/gemini
 ```
 
 - `ui`는 `feature`를 가져오지 않는다. `feature`끼리는 서로 가져오지 않고, 함께 써야 하면 `app`에서 조립한다. 예외는 모든 도메인이 쓰는 `feature/jobs`(작업 타입, 한도, 저장소)다

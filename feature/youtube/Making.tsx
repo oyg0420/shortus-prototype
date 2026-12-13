@@ -20,6 +20,8 @@ type Props = {
   estimatedSec: number;
   showEta: boolean;
   claimable: boolean;
+  // 관리자 미리보기. 분석 요청 없이 진행 화면만 되풀이해 보여 준다
+  demo?: boolean;
 };
 
 function formatSec(sec: number) {
@@ -28,9 +30,10 @@ function formatSec(sec: number) {
 }
 
 // 제작 화면. 가설 2-2: B 그룹만 예상 소요 시간과 지금까지 걸린 시간을 본다(A는 지금 쇼더스처럼 안내 없음)
-export function Making({ jobId, videoId, sourceUrl, createdAt, estimatedSec, showEta, claimable }: Props) {
+export function Making({ jobId, videoId, sourceUrl, createdAt, estimatedSec, showEta, claimable, demo = false }: Props) {
   const router = useRouter();
   const [now, setNow] = useState(() => Date.now());
+  const [mountedAt] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -39,6 +42,7 @@ export function Making({ jobId, videoId, sourceUrl, createdAt, estimatedSec, sho
   }, []);
 
   useEffect(() => {
+    if (demo) return;
     let poll: ReturnType<typeof setInterval> | undefined;
     // 이미 다른 요청이 분석 중이면(새로고침 등) 서버 화면을 다시 그려 끝났는지 본다
     const watch = () => {
@@ -55,9 +59,11 @@ export function Making({ jobId, videoId, sourceUrl, createdAt, estimatedSec, sho
       });
     }
     return () => clearInterval(poll);
-  }, [jobId, claimable, router]);
+  }, [jobId, claimable, router, demo]);
 
-  const elapsed = Math.max(0, (now - new Date(createdAt).getTime()) / 1000);
+  const elapsed = demo
+    ? ((now - mountedAt) / 1000) % (estimatedSec + 3)
+    : Math.max(0, (now - new Date(createdAt).getTime()) / 1000);
   const ratio = Math.min(elapsed / estimatedSec, 0.97);
   const percent = Math.floor(ratio * 100);
   const current = STEPS.findIndex((s) => ratio < s.until);

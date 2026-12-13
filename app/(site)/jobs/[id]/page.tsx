@@ -42,6 +42,24 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
     return <Message title="분석하지 못했습니다." text="공개된 다른 유튜브 영상으로 다시 시도해 주세요." />;
   }
 
+  // 관리자 미리보기: 다 만든 작업으로 제작 화면(가설 2-2)을 다시 보여 준다
+  if (query.making === "1") {
+    return (
+      <Body>
+        <Making
+          jobId={job.id}
+          videoId={youtube.id}
+          sourceUrl={job.source_url}
+          createdAt={job.created_at}
+          estimatedSec={job.estimated_sec}
+          showEta={query.eta !== "A"}
+          claimable={false}
+          demo
+        />
+      </Body>
+    );
+  }
+
   if (job.status !== "done" || !job.result) {
     return (
       <Body>

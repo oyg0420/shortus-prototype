@@ -1,33 +1,18 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { VISITOR_COOKIE } from "@/feature/experiments/visitor-cookie";
 
-// 로그인 세션 쿠키를 갱신한다. 막는 화면은 없다(저장할 때만 로그인을 요구한다)
-export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+// 로그인 대신 기기와 브라우저마다 방문자 ID 쿠키를 하나 둔다. A/B 그룹과 행동 기록이 이 ID를 쓴다
+export function proxy(request: NextRequest) {
+  if (request.cookies.has(VISITOR_COOKIE)) return NextResponse.next();
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet, headers) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-          Object.entries(headers ?? {}).forEach(([key, value]) => response.headers.set(key, value));
-        },
-      },
-    },
-  );
-
-  // createServerClient와 getUser 사이에 다른 로직을 두지 않는다
-  await supabase.auth.getUser();
+  const id = crypto.randomUUID();
+  // 같은 요청의 서버 컴포넌트, 라우트도 새 ID를 보게 요청 쿠키에도 넣는다
+  request.cookies.set(VISITOR_COOKIE, id);
+  const response = NextResponse.next({ request });
+  response.cookies.set(VISITOR_COOKIE, id, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

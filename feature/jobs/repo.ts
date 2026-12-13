@@ -1,11 +1,11 @@
 import "server-only";
 import { createServerClient } from "@/lib/supabase/server";
-import type { Job, JobResult, JobUsage, Transcript } from "./types";
+import type { Job, JobResult, JobUsage, Transcript, Variants } from "./types";
 
-export async function createJob(url: string, estimatedSec: number) {
+export async function createJob(url: string, estimatedSec: number, variants: Variants, visitorId: string | null) {
   const { data, error } = await createServerClient()
     .from("jobs")
-    .insert({ source_url: url, estimated_sec: estimatedSec })
+    .insert({ source_url: url, estimated_sec: estimatedSec, variants, visitor_id: visitorId })
     .select("id")
     .single();
   if (error) throw error;
@@ -57,16 +57,13 @@ export async function failJob(id: string, message: string) {
     .eq("id", id);
 }
 
-// 다 만든 작업만, 아직 다른 사람이 저장하지 않았을 때 저장한다
-export async function saveJob(id: string, userId: string) {
+export async function listRecentJobs(limit = 10): Promise<Job[]> {
   const { data, error } = await createServerClient()
     .from("jobs")
-    .update({ user_id: userId, saved_at: new Date().toISOString() })
-    .eq("id", id)
+    .select("*")
     .eq("status", "done")
-    .or(`user_id.is.null,user_id.eq.${userId}`)
-    .select("id")
-    .maybeSingle();
+    .order("created_at", { ascending: false })
+    .limit(limit);
   if (error) throw error;
-  return data !== null;
+  return (data ?? []) as Job[];
 }

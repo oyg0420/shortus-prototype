@@ -16,44 +16,45 @@
 - `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`는 서버 코드에서만 읽는다. `NEXT_PUBLIC_` 접두사를 붙이지 않는다
 - 스키마는 `supabase/migrations/`의 SQL로만 만든다. 대시보드에서 직접 만들지 않는다. 리뷰어가 같은 SQL로 재현할 수 있어야 한다
 - 다른 프로젝트(찍답 등)의 코드를 옮길 때는 그 프로젝트의 도메인, 이름, 내부 주석을 지우고 이 과제에 필요한 부분만 남긴다
-- 만들기는 로그인 없이 되므로 누구나 Gemini 비용을 쓸 수 있다. Gemini에는 영상 앞 3분만 보이고, 서버에서 하루 작업 수(`DAILY_JOB_LIMIT`)를 검사한다
+- 로그인이 없어 누구나 Gemini 비용을 쓸 수 있고 `/admin`도 열 수 있다. Gemini에는 영상 앞 3분만 보이고, 서버에서 하루 작업 수(`DAILY_JOB_LIMIT`)를 검사한다
 
 ## 가설과 기능
 
-과제 문서의 우선순위 순서다. 이 순서를 바꾸지 않는다.
+과제 문서의 우선순위 순서다. 이 순서를 바꾸지 않는다. 실험마다 `/admin`에서 A만, 반반, B만을 고른다.
 
-| 가설 | 기능 | 범위 |
-| --- | --- | --- |
-| 1-1 워터마크 크기 | 결과 화면에서 기존(A)과 신규(B) 워터마크를 토글로 비교 | 유튜브 플레이어 위에 CSS로 겹친다 |
-| 1-2 바이럴 문구 | 같은 대본으로 설명형 제목(A)과 후킹 제목(B)을 나란히 보여 줌 | Gemini에 대본 글만 넘긴다 |
-| 1-3 화면 분석 | 대본만 쓴 제목(A)과 영상을 직접 본 제목(B')을 비교 | Gemini에 유튜브 주소를 넘긴다 |
-| 2-2 예상 소요 시간 | 분석 전에 예상 시간을 보여 주고, 실제 걸린 시간과 함께 기록 | 길이를 미리 알 수 없어 고정값. 완료 이메일은 만들지 않는다 |
-| 2-1 외부 편집 도구 Export | 만들지 않는다 | 유튜브 영상은 내려받지 않으므로 내보낼 영상 파일이 없다 |
+| 실험 키 | 가설 | A | B | 핵심 지표 |
+| --- | --- | --- | --- | --- |
+| `watermark` | 1-1 워터마크 크기 | 영상 오른쪽 위 안쪽에 작게, 투명도 0.7 | 화면 아래 가운데에 크게 | [워터마크 없이 저장] 클릭률 |
+| `hook` | 1-2 바이럴 문구 | 설명형 제목 | MZ 후킹 제목 | [PC에 저장] 클릭률 |
+| `visual` | 1-3 화면 분석 | 대본만 보고 쓴 제목 | 화면까지 보고 쓴 제목 | [PC에 저장] 클릭률 |
+| `eta` | 2-2 예상 소요 시간 | 안내 없음(지금 쇼더스) | 예상, 경과 시간 안내 | 결과 화면 확인율 |
+
+- 결제율은 모든 실험에서 함께 본다. 결제는 테스트 결제다(실제 돈이 나가지 않는다)
+- 2-1 Export는 만들지 않는다. 유튜브 영상은 내려받지 않으므로 내보낼 파일이 없다
 
 ## 기술 선택
 
 - **Next.js 16 (App Router), Vercel:** Gemini 키를 서버에 숨겨야 하고 배포가 가장 빠르다
-- **Supabase:** `jobs` 테이블과 Authentication(이메일 매직 링크)을 쓴다
-- **Gemini:** 공개 유튜브 주소를 직접 받아 화면과 소리를 함께 본다. 받아쓰기, 제목 생성 모두 Gemini로 한다
-- **영상 파일 업로드는 하지 않는다:** 유튜브 링크만으로 가설을 확인할 수 있어 업로드, Storage, STT를 뺐다(2026-12-13)
+- **Supabase:** `jobs`, `experiments`, `events` 테이블. 로그인은 쓰지 않는다(2026-12-13 뺐다)
+- **사람 구분:** 기기와 브라우저마다 방문자 ID 쿠키(`su_vid`, `proxy.ts`가 만든다). 반반 실험의 그룹도 이 ID로 정해 같은 브라우저는 늘 같은 그룹을 본다
+- **Gemini:** 공개 유튜브 주소를 직접 받는다. 받아쓰기, 하이라이트 고르기, 제목 모두 Gemini
+- **영상 파일 업로드, 렌더링은 하지 않는다:** 30초 쇼츠는 유튜브 플레이어를 `start`, `end`로 재생해 보여 준다
 - **Tailwind CSS:** 속도 우선
 
 ## 처리 흐름
 
-1. `POST /api/jobs/youtube`: 서버가 주소를 검사(watch, youtu.be, shorts, embed)하고 하루 한도를 확인한 뒤 `jobs` 행을 만든다
-2. `POST /api/jobs/[id]/analyze`: `uploading`인 작업만 `analyzing`으로 바꿔(같은 작업을 두 번 분석하지 않는다)
-   1. 동시에 시작한다. (받아쓰기) 영상에서 말만 받아 적게 한다. (나) 영상을 직접 보고 B' 제목을 받는다
-   2. 받아쓰기가 끝나면 (가) 대본 글만 넣고 A, B 제목을 받는다
-   3. 결과, 호출별 토큰 사용량(`usageMetadata`)과 시간을 `jobs`에 저장한다
+1. 랜딩(`/`, 어두운 화면)에서 링크를 넣으면 `POST /api/jobs/youtube`가 주소를 검사하고, 실험 그룹(`variants`)을 정해 `jobs` 행을 만든다
+2. 제작 화면(`/jobs/[id]`, `feature/youtube/Making`)이 `POST /api/jobs/[id]/analyze`를 보낸다. `uploading`인 작업만 `analyzing`으로 바꿔 두 번 분석하지 않는다. 409면 3초마다 `router.refresh()`
+   1. 동시에: (받아쓰기) 말만 시각과 함께 적는다. (나) 영상을 직접 보고 25~35초 하이라이트 3곳, 구간마다 화면 기반 설명형, MZ 후킹 제목(윗줄, 아랫줄)과 자막
+   2. (가) 대본 글과 구간만 넣고 구간마다 대본 기반 설명형, MZ 후킹 제목
+   3. 후보마다 제목 4가지를 저장하고 그룹에 맞는 하나를 보여 준다(`titleFor`)
+3. 결과 화면(`app/(site)/jobs/[id]/ResultView`): 쇼더스 결과 화면 재현. 사용자는 자기 그룹 화면만 본다. `?hook=B&visual=A`처럼 그룹을 바꿔 보는 미리보기는 지표에 넣지 않는다
+4. 결제 화면(`/pricing?job=`, 어두운 앱 화면): 테스트 결제
+5. 행동은 `track()` → `POST /api/events`로 기록하고, `/admin`이 작업의 그룹과 합쳐 그룹별 비율을 계산한다(`feature/experiments/metrics`)
 
-   말이 없는 영상은 대본이 비어 A, B가 엉뚱하게 나온다. 이것이 1-3에서 보여 줄 기존 방식의 한계이므로 막지 않는다. 화면에 "음성이 감지되지 않음"만 표시한다
-3. `/jobs/[id]`: 분석 중이면 제작 화면(`feature/youtube/Making`, 원형 진행률, 단계, 예상과 경과 시간), 끝나면 결과 화면(`app/jobs/[id]/ResultView`, 쇼츠 미리보기 + 워터마크 토글 + 제목 후보 + 저장 버튼 + Pro 기능)
+말이 없는 영상은 대본이 비어 대본 기반 제목이 엉뚱하게 나온다. 이것이 1-3에서 보여 줄 기존 방식의 한계이므로 막지 않는다.
 
-화면 흐름은 쇼더스와 같이 랜딩 → 제작 → 결과다. 제작 화면이 분석 요청을 보내고, 409(이미 분석 중)면 3초마다 `router.refresh()`로 끝났는지 본다.
-
-가입은 결과 화면의 [무료 가입하고 저장하기]에서만 요구한다(쇼더스처럼 만들기까지는 가입 없이 된다). 로그인하지 않았으면 `/login?next=/jobs/[id]?save=1`로 보내고, 매직 링크가 `/auth/callback`을 거쳐 돌아오면 결과 화면이 이어서 `POST /api/jobs/[id]/save`로 작업에 `user_id`를 연결한다. 세션 쿠키 갱신은 `proxy.ts`가 한다. 로그인 여부는 `lib/supabase/auth.ts`(publishable 키, 쿠키)로 보고, 쓰기는 secret 키 클라이언트로 한다.
-
-`jobs` 테이블은 RLS를 켜고 정책을 두지 않는다. 서버만 secret 키(`service_role`)로 읽고 쓴다. 새 Supabase 프로젝트는 테이블 권한을 자동으로 주지 않으므로 `grant`를 마이그레이션에 함께 둔다.
+테이블은 모두 RLS를 켜고 정책을 두지 않는다. 서버만 secret 키(`service_role`)로 읽고 쓴다. 새 Supabase 프로젝트는 테이블 권한을 자동으로 주지 않으므로 `grant`를 마이그레이션에 함께 둔다.
 
 ## Gemini 사용 규칙
 
@@ -68,17 +69,17 @@
 
 ```
 app/        페이지와 라우트(API 포함). 화면을 조립만 하고 로직을 두지 않는다
-feature/    도메인별 코드. feature/jobs, feature/youtube(링크 입력, 제작 화면), feature/analysis, feature/watermark, feature/auth
+feature/    도메인별 코드. feature/jobs, feature/youtube(링크 입력, 제작 화면), feature/analysis, feature/watermark(쇼츠 미리보기), feature/experiments(실험, 방문자, 행동 기록, 지표)
             도메인 안에 그 도메인의 컴포넌트, 서버 함수, 타입을 함께 둔다
-ui/         도메인을 모르는 공통 컴포넌트. ui/Button, ui/PhoneFrame
+ui/         도메인을 모르는 공통 컴포넌트. ui/Button, ui/PhoneFrame, ui/icons
 docs/       과제 안내, 보고서 초안, 쇼더스 화면 흐름
 ui/layout/  Header, Body, Footer
-lib/        외부 서비스 클라이언트. lib/supabase(server: secret 키, auth: 로그인 쿠키, browser), lib/ai/gemini
+lib/        외부 서비스 클라이언트. lib/supabase/server(secret 키), lib/ai/gemini
 ```
 
 - `ui`는 `feature`를 가져오지 않는다. `feature`끼리는 서로 가져오지 않고, 함께 써야 하면 `app`에서 조립한다. 예외는 모든 도메인이 쓰는 `feature/jobs`(작업 타입, 한도, 저장소)다
 - 경로는 `@/feature/...`, `@/ui/...`로 가져온다
-- 페이지는 `app/layout.tsx`가 `Header`와 `Footer`를 그리고, 각 페이지가 본문을 `Body`로 감싼다
+- 라우트 그룹: `app/(landing)` 어두운 랜딩, `app/(site)` 밝은 서비스 화면(Header, Footer, 제작, 결과, 관리자), `app/(studio)` 어두운 앱 화면(사이드바, 구독/결제)
 
 ## 디자인 토큰
 
@@ -98,7 +99,8 @@ lib/        외부 서비스 클라이언트. lib/supabase(server: secret 키, a
 | `rounded-card`, `max-w-wrap` | 카드 모서리 14px, 본문 최대 폭 1180px |
 
 - 글꼴은 Pretendard(`pretendard` 패키지, `next/font/local`)
-- 밝은 테마 하나만 쓴다. 쇼츠 미리보기 틀만 `frame`(검정)을 쓴다
+- 기본은 밝은 테마. 랜딩과 앱 화면은 `.theme-dark`로 같은 토큰 이름을 어두운 값으로 덮어쓴다(값은 쇼더스 랜딩 CSS 변수). 쇼츠 미리보기 틀은 `frame`(검정)
+- 랜딩의 그라데이션 버튼, 글자는 `bg-hot-gradient`, `text-hot-gradient`
 
 ## 화면과 문구
 

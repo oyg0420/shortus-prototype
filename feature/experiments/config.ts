@@ -11,7 +11,7 @@ export const EXPERIMENT_INFO: Record<
     hypothesis: "1-1",
     title: "워터마크 크기",
     a: "기존: 오른쪽 위 작게",
-    b: "신규: 아래 가운데 크게",
+    b: "신규: 오른쪽 안쪽, 세로 가운데 크게",
     metric: "[워터마크 없이 저장] 클릭률",
     metricEvent: "watermark_free_click",
   },

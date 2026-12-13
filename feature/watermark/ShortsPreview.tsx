@@ -3,7 +3,7 @@ import { IconBack, IconBookmark, IconComment, IconLike, IconMore, IconRemix, Ico
 import { ShortUsMark } from "./ShortUsMark";
 
 // 쇼더스 결과 화면의 휴대폰 미리보기. 위에 제목 두 줄, 가운데 영상(30초 구간), 아래 자막.
-// 가설 1-1: A는 지금처럼 영상 위에서 살짝 아래, 오른쪽에서 살짝 안쪽에 작게(투명도 0.7), B는 화면 아래쪽 가운데에 크게
+// 가설 1-1: A는 지금처럼 영상 위에서 살짝 아래, 오른쪽에서 살짝 안쪽에 작게(투명도 0.7), B는 오른쪽에서 살짝 안쪽, 세로 가운데쯤에 크게
 export function ShortsPreview({
   videoId,
   shorts,
@@ -56,7 +56,7 @@ export function ShortsPreview({
         {!shorts && <p className="mt-4 px-6 text-center text-[19px] font-black leading-snug">{caption}</p>}
 
         {watermark === "B" && (
-          <ShortUsMark className="pointer-events-none absolute bottom-[19%] left-1/2 z-10 -translate-x-1/2 text-[40px] opacity-90" />
+          <ShortUsMark className="pointer-events-none absolute right-[7%] top-1/2 z-10 -translate-y-1/2 text-[40px] opacity-90" />
         )}
 
         <div className="pointer-events-none absolute bottom-[12%] right-2 flex flex-col items-center gap-3 text-[22px]">

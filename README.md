@@ -80,8 +80,8 @@ cp .env.example .env.local
 | 이름 | 설명 |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon 키. 브라우저가 서명 URL로 업로드할 때 씁니다 |
-| `SUPABASE_SERVICE_ROLE_KEY` | 서버 전용. 작업 생성, 영상 다운로드에 씁니다 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable 키(`sb_publishable_`). 브라우저가 서명 URL로 업로드할 때 씁니다 |
+| `SUPABASE_SECRET_KEY` | Supabase secret 키(`sb_secret_`). 서버 전용. 작업 생성, 영상 다운로드에 씁니다 |
 | `XAI_API_KEY` | 서버 전용. 음성 인식에 씁니다 |
 | `GEMINI_API_KEY` | 서버 전용 |
 | `GEMINI_MODEL` | 선택. 기본값 `gemini-3.5-flash` |

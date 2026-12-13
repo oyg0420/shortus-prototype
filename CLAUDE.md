@@ -11,7 +11,7 @@
 과제 제출물로 GitHub에 공개한다. 아래를 지킨다.
 
 - 키, 토큰, 프로젝트 URL을 코드나 문서에 쓰지 않는다. 값은 `.env.local`에만 두고 `.env.example`에는 이름만 적는다
-- `SUPABASE_SERVICE_ROLE_KEY`, `XAI_API_KEY`, `GEMINI_API_KEY`는 서버 코드에서만 읽는다. `NEXT_PUBLIC_` 접두사를 붙이지 않는다
+- `SUPABASE_SECRET_KEY`, `XAI_API_KEY`, `GEMINI_API_KEY`는 서버 코드에서만 읽는다. `NEXT_PUBLIC_` 접두사를 붙이지 않는다
 - 스키마와 버킷 설정은 `supabase/migrations/`의 SQL로만 만든다. 대시보드에서 직접 만들지 않는다. 리뷰어가 같은 SQL로 재현할 수 있어야 한다
 - 다른 프로젝트(찍답 등)의 코드를 옮길 때는 그 프로젝트의 도메인, 이름, 내부 주석을 지우고 이 과제에 필요한 부분만 남긴다
 - 로그인이 없는 공개 배포라 누구나 STT와 Gemini 비용을 쓸 수 있다. 서버에서 파일 크기(50MB), 영상 길이(3분), 하루 작업 수(`DAILY_JOB_LIMIT`)를 검사한다
@@ -52,7 +52,7 @@
    말이 없는 영상은 대본이 비어 A, B가 엉뚱하게 나온다. 이것이 1-3에서 보여 줄 기존 방식의 한계이므로 막지 않는다. 화면에 "음성이 감지되지 않음"만 표시한다
 5. `/jobs/[id]`: 재생(서명 재생 URL) + 워터마크 토글, 제목 비교, 예상과 실제 시간, zip 내려받기
 
-`jobs` 테이블은 RLS를 켜고 정책을 두지 않는다. 서버만 service role로 읽고 쓴다.
+`jobs` 테이블은 RLS를 켜고 정책을 두지 않는다. 서버만 secret 키로 읽고 쓴다. 레거시 anon, service_role 키는 쓰지 않는다.
 
 ## xAI STT 사용 규칙
 

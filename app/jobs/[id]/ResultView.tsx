@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { Job, JobResult } from "@/feature/jobs/types";
 import { ShortsPreview, WatermarkToggle, type WatermarkVariant } from "@/feature/watermark/ShortsPreview";
 import { AnalysisDetails, TitleCandidates, type CandidateKey } from "@/feature/analysis/TitleCandidates";
@@ -19,16 +20,50 @@ export function ResultView({
   videoId,
   shorts,
   actualSec,
+  loggedIn,
+  saved: initiallySaved,
+  autoSave,
 }: {
   job: Job;
   result: JobResult;
   videoId: string;
   shorts: boolean;
   actualSec: number | null;
+  loggedIn: boolean;
+  saved: boolean;
+  autoSave: boolean;
 }) {
+  const router = useRouter();
   const [selected, setSelected] = useState<CandidateKey>("visualHook");
   const [variant, setVariant] = useState<WatermarkVariant>("A");
   const [notice, setNotice] = useState<string | null>(null);
+  const [saved, setSaved] = useState(initiallySaved);
+  const [saving, setSaving] = useState(false);
+  const autoSaved = useRef(false);
+
+  // 로그인하지 않았으면 가입 화면으로 보내고, 돌아오면(?save=1) 이어서 저장한다
+  async function onSave() {
+    if (!loggedIn) {
+      router.push(`/login?next=${encodeURIComponent(`/jobs/${job.id}?save=1`)}`);
+      return;
+    }
+    setSaving(true);
+    const res = await fetch(`/api/jobs/${job.id}/save`, { method: "POST" });
+    setSaving(false);
+    if (res.ok) {
+      setSaved(true);
+      setNotice(null);
+    } else {
+      setNotice((await res.json().catch(() => ({}))).error ?? "저장하지 못했습니다.");
+    }
+  }
+
+  useEffect(() => {
+    if (autoSave && loggedIn && !initiallySaved && !autoSaved.current) {
+      autoSaved.current = true;
+      onSave();
+    }
+  });
 
   return (
     <div className="grid gap-10 md:grid-cols-[340px_1fr]">
@@ -49,10 +84,11 @@ export function ResultView({
 
         <button
           type="button"
-          onClick={() => setNotice("프로토타입이라 저장은 되지 않습니다.")}
-          className="mt-6 h-14 w-full rounded-2xl bg-hot text-base font-bold text-white shadow-hot"
+          onClick={onSave}
+          disabled={saved || saving}
+          className="mt-6 h-14 w-full rounded-2xl bg-hot text-base font-bold text-white shadow-hot disabled:bg-success disabled:shadow-none"
         >
-          무료 가입하고 저장하기
+          {saved ? "✓ 내 계정에 저장했습니다" : saving ? "저장하는 중" : loggedIn ? "저장하기" : "무료 가입하고 저장하기"}
         </button>
         {notice && <p className="mt-2 text-center text-sm text-mute">{notice}</p>}
 

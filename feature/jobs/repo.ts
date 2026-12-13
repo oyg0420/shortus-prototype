@@ -56,3 +56,17 @@ export async function failJob(id: string, message: string) {
     .update({ status: "failed", finished_at: new Date().toISOString(), error: message.slice(0, 500) })
     .eq("id", id);
 }
+
+// 다 만든 작업만, 아직 다른 사람이 저장하지 않았을 때 저장한다
+export async function saveJob(id: string, userId: string) {
+  const { data, error } = await createServerClient()
+    .from("jobs")
+    .update({ user_id: userId, saved_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("status", "done")
+    .or(`user_id.is.null,user_id.eq.${userId}`)
+    .select("id")
+    .maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}

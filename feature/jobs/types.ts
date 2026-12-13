@@ -41,5 +41,7 @@ export type Job = {
   result: JobResult | null;
   usage: JobUsage | null;
   error: string | null;
+  user_id: string | null;
+  saved_at: string | null;
   created_at: string;
 };

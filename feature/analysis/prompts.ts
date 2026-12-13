@@ -1,0 +1,58 @@
+const COMMON = `너는 한국어 유튜브 쇼츠 제목을 쓰는 사람이다.
+- 제목은 한 줄, 공백 포함 30자 이내로 쓴다.
+- 영상에 없는 내용을 지어내거나 과장하지 않는다. 낚시성 거짓말은 쓰지 않는다.
+- 해시태그, 따옴표, 이모지는 쓰지 않는다.`;
+
+const HOOK_RULE = `후킹 제목은 시청자가 첫 1초에 멈추게 만드는 제목이다.
+- 숫자, 질문, 반전, 결과 먼저 말하기 중 영상에 맞는 방법 하나를 쓴다.
+- 영상의 핵심 장면이나 결과를 구체적으로 가리킨다. 막연한 감탄("대박", "충격")만으로 끝내지 않는다.`;
+
+// (가) 대본만 넣는다. 화면을 볼 수 없는 기존 방식을 입력 자체로 재현한다
+export function textOnlyPrompt(transcript: string) {
+  return `${COMMON}
+
+아래는 영상의 음성을 글로 옮긴 대본이다. 너는 영상 화면을 볼 수 없고 이 대본만 알고 있다.
+
+[대본]
+${transcript || "(음성이 감지되지 않았다)"}
+
+두 가지 제목을 써라.
+1. descriptive: 영상 내용을 담백하게 설명하는 제목
+2. hook: ${HOOK_RULE}`;
+}
+
+export const textOnlySchema = {
+  type: "object",
+  properties: {
+    descriptive: { type: "string" },
+    hook: { type: "string" },
+  },
+  required: ["descriptive", "hook"],
+  additionalProperties: false,
+};
+
+// (나) 영상과 대본을 함께 넣는다. 화면을 근거로 쓰게 한다
+export function withVideoPrompt(transcript: string) {
+  return `${COMMON}
+
+함께 보낸 영상을 직접 보고, 아래 대본도 참고해라.
+- 화면에서 실제로 일어나는 일을 가장 중요한 근거로 쓴다.
+- 배경음악 가사는 영상 내용이 아니므로 무시한다.
+- 대본이 비어 있거나 화면과 관계없으면 화면만 보고 쓴다.
+
+[대본]
+${transcript || "(음성이 감지되지 않았다)"}
+
+1. visualHook: ${HOOK_RULE}
+2. visualNotes: 제목의 근거가 된 화면 내용을 한두 문장으로 쓴다. 합니다체로 쓴다.`;
+}
+
+export const withVideoSchema = {
+  type: "object",
+  properties: {
+    visualHook: { type: "string" },
+    visualNotes: { type: "string" },
+  },
+  required: ["visualHook", "visualNotes"],
+  additionalProperties: false,
+};

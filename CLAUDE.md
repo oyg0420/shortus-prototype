@@ -72,14 +72,48 @@
 - 비용은 화질이 아니라 영상 길이로 정해진다. 데모 영상은 1~3분으로 한다
 - 분석 라우트는 `export const maxDuration = 300`
 
+## 폴더 구조
+
+```
+app/        페이지와 라우트(API 포함). 화면을 조립만 하고 로직을 두지 않는다
+feature/    도메인별 코드. 예: feature/upload, feature/analysis, feature/watermark, feature/export
+            도메인 안에 그 도메인의 컴포넌트, 서버 함수, 타입을 함께 둔다
+ui/         도메인을 모르는 공통 컴포넌트. 예: ui/Button.tsx
+ui/layout/  Header, Body, Footer
+```
+
+- `ui`는 `feature`를 가져오지 않는다. `feature`끼리는 서로 가져오지 않고, 함께 써야 하면 `app`에서 조립한다
+- 경로는 `@/feature/...`, `@/ui/...`로 가져온다
+- 페이지는 `app/layout.tsx`가 `Header`와 `Footer`를 그리고, 각 페이지가 본문을 `Body`로 감싼다
+
+## 디자인 토큰
+
+- 색과 크기 토큰은 `app/globals.css`의 `@theme` 한 곳에 둔다. 값은 쇼더스 랜딩의 CSS 변수를 따른다
+- 화면 코드에 hex나 `zinc-500` 같은 기본 팔레트를 쓰지 않는다. 토큰 이름만 쓴다
+
+| 토큰 | 용도 |
+| --- | --- |
+| `bg`, `panel`, `panel-2` | 바탕, 카드, 카드 안의 한 단계 높은 면 |
+| `line` | 테두리, 구분선 |
+| `fg`, `mute`, `dim` | 본문, 보조 글자, 가장 약한 글자 |
+| `brand`, `brand-deep`, `brand-soft` | 강조색, 눌림, 옅은 강조 바탕 |
+| `amber` | 두 번째 강조색 |
+| `success`, `warning`, `info`, `danger` | 상태 |
+| `bg-hot`, `shadow-hot` | 주요 행동 버튼 하나에만 쓰는 그라데이션 |
+| `rounded-card`, `max-w-wrap` | 카드 모서리 14px, 본문 최대 폭 1180px |
+
+- 글꼴은 Pretendard(`pretendard` 패키지, `next/font/local`)
+- 다크 테마 하나만 쓴다
+
 ## 화면과 문구
 
-- 흔한 AI 서비스 느낌(보라색 그라데이션, 반짝이 아이콘, 글래스 카드)을 쓰지 않는다. 영상 편집 도구처럼 결과물과 비교가 주인공인 화면으로 만든다
+- 쇼더스와 같은 톤(어두운 바탕, 빨강 강조)으로 만들어 실제 제품에 붙였을 때의 모습을 보여 준다. 다만 쇼더스 로고, 회사 정보는 쓰지 않고 푸터에 공식 서비스가 아님을 밝힌다
+- 흔한 AI 서비스 느낌(보라색 그라데이션, 반짝이 아이콘, 글래스 카드)을 쓰지 않는다. 결과물과 비교가 주인공인 화면으로 만든다
 - 안내 문구는 합니다체, 마침표와 쉼표만 쓴다. 물결(~)과 가운뎃점(·)을 쓰지 않는다
 - 화면은 모바일 너비에서도 깨지지 않게 한다
 
 ## 작업 방식
 
 - 실행: `yarn dev`, 확인: `yarn lint`, `yarn build`
-- 커밋은 작게 나누고 Conventional Commits 형식으로 쓴다. push는 요청이 있을 때만 한다
+- 커밋은 원자적으로 나누고 Conventional Commits 형식에 **제목과 본문은 한글**로 쓴다. 예: `feat(upload): 서명 URL로 영상 업로드 추가`. push는 요청이 있을 때만 한다
 - README의 "구현 결과" 표는 기능을 끝낼 때마다 갱신한다. 과제 문서의 "구현한 내용, 구현하지 못한 내용 및 이유, 테스트 결과"에 그대로 옮길 수 있게 쓴다

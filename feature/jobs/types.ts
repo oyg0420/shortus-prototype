@@ -52,6 +52,7 @@ export type Job = {
   usage: JobUsage | null;
   error: string | null;
   visitor_id: string | null;
+  is_example: boolean;
   variants: Partial<Variants>;
   created_at: string;
 };

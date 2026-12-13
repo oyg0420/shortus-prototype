@@ -3,25 +3,35 @@ import type { Usage } from "@/lib/ai/gemini";
 export type JobStatus = "uploading" | "analyzing" | "done" | "failed";
 export type Transcript = { text: string };
 
-export type TitleSet = {
-  // A: 대본만 보고 내용을 설명하는 제목 (기존 방식 재현)
-  descriptive: string;
-  // B: 대본만 보고 호기심을 끄는 제목 (가설 1-2)
-  hook: string;
-  // B': 영상을 직접 보고 호기심을 끄는 제목 (가설 1-3)
-  visualHook: string;
-  // B'가 화면에서 본 것. 비교 화면에서 근거로 보여 준다
-  visualNotes: string;
+// 실험과 그룹. /admin에서 실험마다 A, B, 반반을 고르고, 작업을 만들 때 그룹을 배정한다
+export const EXPERIMENTS = ["watermark", "hook", "visual", "eta"] as const;
+export type ExperimentKey = (typeof EXPERIMENTS)[number];
+export type Variant = "A" | "B";
+export type Variants = Record<ExperimentKey, Variant>;
+
+// 쇼츠 위 제목 두 줄(작은 윗줄, 큰 아랫줄)
+export type TitlePair = { top: string; main: string };
+
+export type CandidateTitles = {
+  transcriptDesc: TitlePair; // 대본만, 설명형 (기존 방식)
+  transcriptHook: TitlePair; // 대본만, MZ 후킹 (가설 1-2)
+  videoDesc: TitlePair; // 화면까지, 설명형
+  videoHook: TitlePair; // 화면까지, MZ 후킹 (가설 1-2 + 1-3)
 };
 
+// 30초 안팎의 쇼츠 후보. 유튜브 플레이어를 start, end로 재생한다
+export type Candidate = { start: number; end: number; caption: string; titles: CandidateTitles };
+
 export type JobResult = {
-  titles: TitleSet;
+  version: 2;
+  candidates: Candidate[];
   hasSpeech: boolean;
+  visualNotes: string;
   model: string;
 };
 
 export type JobUsage = {
-  // 받아쓰기, (가) 대본만 넣은 호출, (나) 영상을 넣은 호출. 1-3의 비용 비교에 쓴다
+  // 받아쓰기, (나) 영상을 본 호출, (가) 대본만 쓴 호출. 1-3의 비용 비교에 쓴다
   transcribe: Usage;
   textOnly: Usage;
   withVideo: Usage;
@@ -41,7 +51,14 @@ export type Job = {
   result: JobResult | null;
   usage: JobUsage | null;
   error: string | null;
-  user_id: string | null;
-  saved_at: string | null;
+  visitor_id: string | null;
+  variants: Partial<Variants>;
   created_at: string;
 };
+
+// 그룹에 맞는 제목. 1-3(visual)이 입력을, 1-2(hook)가 말투를 정한다
+export function titleFor(c: Candidate, v: Partial<Variants>): TitlePair {
+  const source = v.visual === "B" ? "video" : "transcript";
+  const tone = v.hook === "B" ? "Hook" : "Desc";
+  return c.titles[`${source}${tone}` as keyof CandidateTitles];
+}

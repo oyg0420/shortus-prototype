@@ -1,14 +1,14 @@
 import "server-only";
 import { generateJson, youtubePart } from "@/lib/ai/gemini";
-import type { JobResult, JobUsage, Transcript } from "@/feature/jobs/types";
+import type { Candidate, JobResult, JobUsage, TitlePair, Transcript } from "@/feature/jobs/types";
 import { MAX_DURATION_SEC } from "@/feature/jobs/limits";
 import {
   TRANSCRIBE_PROMPT,
-  textOnlyPrompt,
-  textOnlySchema,
+  highlightPrompt,
+  highlightSchema,
   transcribeSchema,
-  withVideoPrompt,
-  withVideoSchema,
+  transcriptTitlesPrompt,
+  transcriptTitlesSchema,
 } from "./prompts";
 
 // 분석 전체 마감. 라우트 maxDuration(300초) 안에서 저장할 여유를 남긴다
@@ -20,30 +20,56 @@ async function timed<T>(fn: () => Promise<T>) {
   return { value, ms: Date.now() - start };
 }
 
-// 유튜브 링크. 내려받지 않으므로 Gemini가 말만 받아 적고(대본), 그 대본으로 A, B를 만든다.
-// B'는 받아쓰기를 기다리지 않고 동시에 영상을 직접 보고 듣는다
+type Line = { start: number; text: string };
+type Segment = { start: number; end: number; caption: string; videoDesc: TitlePair; videoHook: TitlePair };
+
+const EMPTY: TitlePair = { top: "", main: "" };
+
+// 유튜브 링크 → 30초 안팎 쇼츠 후보 3개. 받아쓰기와 하이라이트 고르기(화면)를 동시에 하고,
+// 고른 구간마다 대본만으로 제목을 다시 쓴다(기존 방식 재현)
 export async function analyzeYoutube(url: string) {
   const signal = AbortSignal.timeout(DEADLINE_MS);
   const video = youtubePart(url, MAX_DURATION_SEC);
 
-  const visualCall = timed(() =>
-    generateJson<{ visualHook: string; visualNotes: string }>([video, withVideoPrompt()], withVideoSchema, signal),
-  );
-  visualCall.catch(() => {});
-
-  const stt = await timed(() => generateJson<{ transcript: string }>([video, TRANSCRIBE_PROMPT], transcribeSchema, signal));
-  const transcript: Transcript = { text: stt.value.data.transcript.trim() };
-
-  const [text, visual] = await Promise.all([
+  const [stt, visual] = await Promise.all([
+    timed(() => generateJson<{ lines: Line[] }>([video, TRANSCRIBE_PROMPT], transcribeSchema, signal)),
     timed(() =>
-      generateJson<{ descriptive: string; hook: string }>([textOnlyPrompt(transcript.text)], textOnlySchema, signal),
+      generateJson<{ segments: Segment[]; visualNotes: string }>([video, highlightPrompt(MAX_DURATION_SEC)], highlightSchema, signal),
     ),
-    visualCall,
   ]);
 
+  const lines = stt.value.data.lines.filter((l) => l.text.trim() !== "");
+  const segments = visual.value.data.segments
+    .filter((s) => Number.isFinite(s.start) && s.end > s.start)
+    .slice(0, 3);
+  if (segments.length === 0) throw new Error("하이라이트 구간을 고르지 못했습니다.");
+
+  const text = await timed(() =>
+    generateJson<{ titles: { transcriptDesc: TitlePair; transcriptHook: TitlePair }[] }>(
+      [transcriptTitlesPrompt(lines, segments)],
+      transcriptTitlesSchema,
+      signal,
+    ),
+  );
+
+  const candidates: Candidate[] = segments.map((s, i) => ({
+    start: Math.max(0, Math.round(s.start)),
+    end: Math.round(s.end),
+    caption: s.caption,
+    titles: {
+      transcriptDesc: text.value.data.titles[i]?.transcriptDesc ?? EMPTY,
+      transcriptHook: text.value.data.titles[i]?.transcriptHook ?? EMPTY,
+      videoDesc: s.videoDesc,
+      videoHook: s.videoHook,
+    },
+  }));
+
+  const transcript: Transcript = { text: lines.map((l) => l.text).join("\n") };
   const result: JobResult = {
-    titles: { ...text.value.data, ...visual.value.data },
-    hasSpeech: transcript.text !== "",
+    version: 2,
+    candidates,
+    hasSpeech: lines.length > 0,
+    visualNotes: visual.value.data.visualNotes,
     model: text.value.model,
   };
   const usage: JobUsage = {

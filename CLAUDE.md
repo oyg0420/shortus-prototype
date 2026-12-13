@@ -80,9 +80,10 @@ feature/    도메인별 코드. 예: feature/upload, feature/analysis, feature/
             도메인 안에 그 도메인의 컴포넌트, 서버 함수, 타입을 함께 둔다
 ui/         도메인을 모르는 공통 컴포넌트. 예: ui/Button.tsx
 ui/layout/  Header, Body, Footer
+lib/        외부 서비스 클라이언트. lib/supabase(server, browser), lib/ai(xai, gemini)
 ```
 
-- `ui`는 `feature`를 가져오지 않는다. `feature`끼리는 서로 가져오지 않고, 함께 써야 하면 `app`에서 조립한다
+- `ui`는 `feature`를 가져오지 않는다. `feature`끼리는 서로 가져오지 않고, 함께 써야 하면 `app`에서 조립한다. 예외는 모든 도메인이 쓰는 `feature/jobs`(작업 타입, 한도, 저장소)다
 - 경로는 `@/feature/...`, `@/ui/...`로 가져온다
 - 페이지는 `app/layout.tsx`가 `Header`와 `Footer`를 그리고, 각 페이지가 본문을 `Body`로 감싼다
 

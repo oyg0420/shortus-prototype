@@ -2,8 +2,8 @@
 export const MAX_DURATION_SEC = 180;
 
 // 2-2: 예상 소요 시간. 유튜브는 길이를 미리 알 수 없어 고정값으로 안내한다.
-// 앞 3분을 본 실측(2026-12-13)이 15초였다. 실제 기록(jobs.created_at, finished_at)을 보고 맞춘다
-export const YOUTUBE_ESTIMATED_SEC = 20;
+// 후보 3개를 만드는 흐름의 실측(2026-12-13)이 24초였다. 실제 기록(jobs.created_at, finished_at)을 보고 맞춘다
+export const YOUTUBE_ESTIMATED_SEC = 25;
 
 export function dailyJobLimit() {
   const n = Number(process.env.DAILY_JOB_LIMIT);

@@ -1,4 +1,11 @@
+import Link from "next/link";
 import { LinkForm } from "@/feature/youtube/LinkForm";
+import { listExamples } from "@/feature/jobs/repo";
+import { parseYoutube } from "@/feature/jobs/youtube";
+import type { JobResult } from "@/feature/jobs/types";
+
+// 예시 결과는 /admin에서 지정하므로 요청마다 읽는다
+export const dynamic = "force-dynamic";
 
 const PHONES = [
   { tag: "VLOG", line1: "이 노을", line2: "보러 왔어요", user: "@trip.daily", views: "조회수 8.7만", tone: "from-[#5b6b5e] via-[#2e3a33] to-[#141a17]", tilt: "-rotate-[8deg] translate-y-6" },
@@ -6,7 +13,8 @@ const PHONES = [
   { tag: "BEAUTY", line1: "내추럴", line2: "데일리 룩", user: "@note", views: "조회수 5.2만", tone: "from-[#6b5246] via-[#3a2a24] to-[#171110]", tilt: "rotate-[8deg] translate-y-6" },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const examples = await listExamples().catch(() => []);
   return (
     <main className="flex-1">
       <section className="relative overflow-hidden">
@@ -62,6 +70,33 @@ export default function Home() {
         </div>
       </section>
 
+      {examples.length > 0 && (
+        <section id="examples" className="border-t border-line">
+          <div className="mx-auto max-w-wrap px-4 py-14 sm:px-6">
+            <h2 className="text-2xl font-black tracking-tight">예시 결과</h2>
+            <p className="mt-2 text-mute">미리 만들어 둔 결과입니다. 누르면 결과 화면을 바로 볼 수 있습니다.</p>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {examples.map((job) => {
+                const yt = parseYoutube(job.source_url);
+                const first = (job.result as JobResult | null)?.candidates?.[0];
+                if (!yt || !first) return null;
+                return (
+                  <Link key={job.id} href={`/jobs/${job.id}`} className="group overflow-hidden rounded-card border border-line bg-panel">
+                    <span
+                      className="block aspect-video bg-cover bg-center transition-transform group-hover:scale-[1.02]"
+                      style={{ backgroundImage: `url(https://i.ytimg.com/vi/${yt.id}/hqdefault.jpg)` }}
+                    />
+                    <span className="block p-4">
+                      <span className="block text-sm text-mute">{first.titles.videoHook.top}</span>
+                      <span className="mt-1 block text-lg font-bold">{first.titles.videoHook.main}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

@@ -1,32 +1,35 @@
 @import "tailwindcss";
 
 /*
- * 디자인 토큰. 값은 쇼더스 랜딩(shortus.viewus.co.kr/landing)의 CSS 변수를 따른다.
+ * 디자인 토큰. 값은 쇼더스 서비스 화면(밝은 바탕, 빨강 버튼)과 랜딩 CSS 변수를 따른다.
  * 화면 코드는 hex를 직접 쓰지 않고 아래 토큰 이름(bg-panel, text-mute, border-line 등)만 쓴다.
  */
 @theme {
   /* 바탕 */
-  --color-bg: #0c0a0d;
-  --color-panel: #151117;
-  --color-panel-2: #1d1720;
-  --color-line: rgb(255 236 242 / 0.09);
+  --color-bg: #f6f6f8;
+  --color-panel: #ffffff;
+  --color-panel-2: #f0f1f4;
+  --color-line: #e5e6ea;
 
   /* 글자 */
-  --color-fg: #f7f1f3;
-  --color-mute: #a89ba3;
-  --color-dim: #6e636a;
+  --color-fg: #15151a;
+  --color-mute: #62656d;
+  --color-dim: #9a9da5;
 
   /* 브랜드 */
-  --color-brand: #ff2d55;
-  --color-brand-deep: #e0203f;
-  --color-brand-soft: rgb(255 45 85 / 0.1);
+  --color-brand: #e0203f;
+  --color-brand-deep: #c4172f;
+  --color-brand-soft: rgb(224 32 63 / 0.08);
   --color-amber: #ffb23f;
 
+  /* 영상 미리보기 틀(폰 화면) */
+  --color-frame: #0c0a0d;
+
   /* 상태 */
-  --color-success: #3ddc84;
-  --color-warning: #ffe14d;
-  --color-info: #4da3ff;
-  --color-danger: #ff2d55;
+  --color-success: #1f9d55;
+  --color-warning: #b7791f;
+  --color-info: #2b6cb0;
+  --color-danger: #e0203f;
 
   --font-sans: var(--font-pretendard), system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -35,17 +38,17 @@
   --container-wrap: 1180px;
 }
 
-/* 주요 행동 버튼 하나에만 쓰는 그라데이션 */
+/* 주요 행동 버튼. 쇼더스 서비스의 빨강 버튼과 그림자 */
 @utility bg-hot {
-  background-image: linear-gradient(120deg, #ff2d55 0%, #ff5a3c 55%, #ffb23f 100%);
+  background-color: var(--color-brand);
 }
 
 @utility shadow-hot {
-  box-shadow: 0 10px 30px -8px rgb(255 45 85 / 0.6);
+  box-shadow: 0 8px 24px -8px rgb(224 32 63 / 0.55);
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {

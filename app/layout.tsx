@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Header } from "@/ui/layout/Header";
-import { Footer } from "@/ui/layout/Footer";
-import { AccountMenu } from "@/feature/auth/AccountMenu";
 import "./globals.css";
 
 const pretendard = localFont({
@@ -20,11 +17,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${pretendard.variable} h-full`}>
-      <body className="flex min-h-full flex-col">
-        <Header account={<AccountMenu />} />
-        {children}
-        <Footer />
-      </body>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

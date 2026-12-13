@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 로컬 전용 과제 문서(채용 과정 안내, 제출 전 초안)
+/docs/assignment.md
+/docs/report.md

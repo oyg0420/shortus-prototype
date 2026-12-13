@@ -10,12 +10,11 @@ export function LinkForm() {
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const valid = parseYoutube(url) !== null;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!valid) return setError("유튜브 영상 주소를 확인해 주세요.");
+    if (!parseYoutube(url)) return setError("유튜브 영상 주소를 확인해 주세요.");
     setBusy(true);
     try {
       const res = await fetch("/api/jobs/youtube", {
@@ -34,12 +33,7 @@ export function LinkForm() {
 
   return (
     <form onSubmit={onSubmit}>
-      <div className="flex items-center gap-2 rounded-2xl border-2 border-fg bg-panel p-2 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.25)]">
-        {valid && (
-          <span className="hidden shrink-0 rounded-full bg-success/10 px-3 py-1.5 text-sm font-bold text-success sm:inline">
-            유튜브 영상
-          </span>
-        )}
+      <div className="flex items-center gap-2 rounded-full bg-white p-2 pl-6 shadow-[0_10px_40px_-10px_rgb(255_45_85/0.35)]">
         <label htmlFor="youtube-url" className="sr-only">
           유튜브 영상 주소
         </label>
@@ -47,21 +41,21 @@ export function LinkForm() {
           id="youtube-url"
           type="url"
           inputMode="url"
-          placeholder="유튜브 링크를 붙여 넣어 주세요"
+          placeholder="youtube.com/watch?v=..."
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           disabled={busy}
-          className="h-12 min-w-0 flex-1 bg-transparent px-2 text-base text-fg placeholder:text-dim focus:outline-none sm:text-lg"
+          className="h-12 min-w-0 flex-1 bg-transparent text-lg text-black placeholder:text-black/35 focus:outline-none"
         />
         <button
           type="submit"
           disabled={busy || url.trim() === ""}
-          className="h-12 shrink-0 rounded-xl bg-hot px-5 text-base font-bold text-white shadow-hot transition-opacity disabled:opacity-40 sm:px-7"
+          className="h-12 shrink-0 rounded-full bg-hot-gradient px-6 text-base font-bold text-white transition-opacity disabled:opacity-50"
         >
-          {busy ? "준비 중" : "만들기"}
+          {busy ? "준비 중" : "쇼츠 만들기"}
         </button>
       </div>
-      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+      {error && <p className="mt-3 text-sm text-brand">{error}</p>}
     </form>
   );
 }

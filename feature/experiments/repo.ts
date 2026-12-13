@@ -39,3 +39,15 @@ export async function recordEvent(input: { jobId: string | null; visitorId: stri
     .insert({ job_id: input.jobId, visitor_id: input.visitorId, name: input.name, value: input.value ?? null });
   if (error) throw error;
 }
+
+// 같은 방문자의 같은 작업, 같은 행동이 이미 있는지. 지표는 작업마다 한 번만 센다
+export async function hasEvent(jobId: string, visitorId: string, name: EventName) {
+  const { count, error } = await createServerClient()
+    .from("events")
+    .select("id", { count: "exact", head: true })
+    .eq("job_id", jobId)
+    .eq("visitor_id", visitorId)
+    .eq("name", name);
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}

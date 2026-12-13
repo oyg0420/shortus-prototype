@@ -1,7 +1,6 @@
 import "server-only";
-import { transcribe, type Transcript } from "@/lib/ai/xai";
-import { deleteVideo, generateJson, uploadVideo, videoPart, youtubePart } from "@/lib/ai/gemini";
-import type { JobResult, JobUsage } from "@/feature/jobs/types";
+import { generateJson, youtubePart } from "@/lib/ai/gemini";
+import type { JobResult, JobUsage, Transcript } from "@/feature/jobs/types";
 import { MAX_DURATION_SEC } from "@/feature/jobs/limits";
 import {
   TRANSCRIBE_PROMPT,
@@ -21,53 +20,7 @@ async function timed<T>(fn: () => Promise<T>) {
   return { value, ms: Date.now() - start };
 }
 
-export async function analyzeVideo(video: Blob, fileName: string, mimeType: string) {
-  const signal = AbortSignal.timeout(DEADLINE_MS);
-
-  // STT와 Gemini 업로드는 서로 기다릴 필요가 없어 동시에 시작한다
-  const uploading = uploadVideo(video, mimeType, signal);
-  uploading.catch(() => {});
-  let uploadedName: string | undefined;
-
-  try {
-    const stt = await timed(() => transcribe(video, fileName, signal));
-    const transcript: Transcript = stt.value;
-
-    const [text, visual] = await Promise.all([
-      timed(() =>
-        generateJson<{ descriptive: string; hook: string }>([textOnlyPrompt(transcript.text)], textOnlySchema, signal),
-      ),
-      timed(async () => {
-        const uploaded = await uploading;
-        uploadedName = uploaded.name;
-        return generateJson<{ visualHook: string; visualNotes: string }>(
-          [videoPart(uploaded), withVideoPrompt(transcript.text)],
-          withVideoSchema,
-          signal,
-        );
-      }),
-    ]);
-
-    const result: JobResult = {
-      titles: { ...text.value.data, ...visual.value.data },
-      hasSpeech: transcript.words.length > 0,
-      model: text.value.model,
-    };
-    const usage: JobUsage = {
-      textOnly: text.value.usage,
-      withVideo: visual.value.usage,
-      sttMs: stt.ms,
-      textMs: text.ms,
-      videoMs: visual.ms,
-    };
-    return { transcript, result, usage };
-  } finally {
-    const name = uploadedName ?? (await uploading.then((u) => u.name).catch(() => undefined));
-    if (name) await deleteVideo(name);
-  }
-}
-
-// 유튜브 링크. 내려받지 않으므로 STT 대신 Gemini가 말만 받아 적고(대본), 그 대본으로 A, B를 만든다.
+// 유튜브 링크. 내려받지 않으므로 Gemini가 말만 받아 적고(대본), 그 대본으로 A, B를 만든다.
 // B'는 받아쓰기를 기다리지 않고 동시에 영상을 직접 보고 듣는다
 export async function analyzeYoutube(url: string) {
   const signal = AbortSignal.timeout(DEADLINE_MS);
@@ -79,7 +32,7 @@ export async function analyzeYoutube(url: string) {
   visualCall.catch(() => {});
 
   const stt = await timed(() => generateJson<{ transcript: string }>([video, TRANSCRIBE_PROMPT], transcribeSchema, signal));
-  const transcript: Transcript = { text: stt.value.data.transcript.trim(), words: [] };
+  const transcript: Transcript = { text: stt.value.data.transcript.trim() };
 
   const [text, visual] = await Promise.all([
     timed(() =>
@@ -97,7 +50,7 @@ export async function analyzeYoutube(url: string) {
     transcribe: stt.value.usage,
     textOnly: text.value.usage,
     withVideo: visual.value.usage,
-    sttMs: stt.ms,
+    transcribeMs: stt.ms,
     textMs: text.ms,
     videoMs: visual.ms,
   };

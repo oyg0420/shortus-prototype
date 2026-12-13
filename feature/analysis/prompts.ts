@@ -31,18 +31,15 @@ export const textOnlySchema = {
   additionalProperties: false,
 };
 
-// (나) 영상과 대본을 함께 넣는다. 화면을 근거로 쓰게 한다.
-// 유튜브는 받아쓰기와 동시에 부르므로 대본 없이(undefined) 영상의 소리를 직접 듣게 한다
-export function withVideoPrompt(transcript?: string) {
-  const transcriptBlock =
-    transcript === undefined ? "" : `\n[대본]\n${transcript || "(음성이 감지되지 않았다)"}\n`;
+// (나) 영상을 넣는다. 받아쓰기와 동시에 부르므로 대본 없이 영상의 화면과 소리를 직접 보고 듣게 한다
+export function withVideoPrompt() {
   return `${COMMON}
 
-함께 보낸 영상을 직접 보고 들어라.${transcript === undefined ? "" : " 아래 대본도 참고해라."}
+함께 보낸 영상을 직접 보고 들어라.
 - 화면에서 실제로 일어나는 일을 가장 중요한 근거로 쓴다.
 - 배경음악 가사는 영상 내용이 아니므로 무시한다.
 - 말이 없거나 화면과 관계없으면 화면만 보고 쓴다.
-${transcriptBlock}
+
 1. visualHook: ${HOOK_RULE}
 2. visualNotes: 제목의 근거가 된 화면 내용을 한두 문장으로 쓴다. 합니다체로 쓴다.`;
 }
@@ -57,7 +54,7 @@ export const withVideoSchema = {
   additionalProperties: false,
 };
 
-// 유튜브용 받아쓰기. xAI STT를 쓸 수 없어(영상을 내려받지 않는다) Gemini에게 말만 받아 적게 한다.
+// 받아쓰기. 영상을 내려받지 않으므로 Gemini에게 말만 받아 적게 한다.
 // 화면 정보가 대본에 섞이면 A, B가 화면을 본 셈이 되므로 화면 묘사를 금지한다
 export const TRANSCRIBE_PROMPT = `영상에서 사람이 하는 말만 들리는 그대로 받아 적어라.
 - 화면에 보이는 것, 자막, 화면 속 글자는 적지 않는다. 장면 설명도 하지 않는다.

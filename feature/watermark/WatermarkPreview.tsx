@@ -9,29 +9,23 @@ const VARIANTS: Record<Variant, { label: string; note: string }> = {
   B: { label: "B. 신규", note: "화면 아래쪽 가운데, 크기와 진하기를 높였습니다. 내용은 가리지 않습니다." },
 };
 
-type Source = { kind: "file"; src: string } | { kind: "youtube"; id: string; shorts: boolean };
-
 // 가설 1-1. 영상에 새기지 않고 화면 위에 겹쳐 같은 영상에서 비교한다
-export function WatermarkPreview({ source }: { source: Source }) {
+export function WatermarkPreview({ videoId, shorts }: { videoId: string; shorts: boolean }) {
   const [variant, setVariant] = useState<Variant>("B");
-  const vertical = source.kind === "file" || source.shorts;
+  const vertical = shorts;
 
   return (
     <div className="flex flex-col gap-3">
       <div
         className={`relative mx-auto w-full max-w-[320px] overflow-hidden rounded-card bg-black ${vertical ? "aspect-[9/16]" : "aspect-video"}`}
       >
-        {source.kind === "file" ? (
-          <video src={source.src} controls playsInline loop className="h-full w-full object-contain" />
-        ) : (
-          <iframe
-            src={`https://www.youtube-nocookie.com/embed/${source.id}?playsinline=1&rel=0`}
-            title="유튜브 영상"
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-            className="h-full w-full"
-          />
-        )}
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${videoId}?playsinline=1&rel=0`}
+          title="유튜브 영상"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+          className="h-full w-full"
+        />
         {variant === "A" ? (
           <span className="pointer-events-none absolute bottom-14 right-3 text-[10px] font-bold text-white/45">ShortUs</span>
         ) : (

@@ -1,31 +1,6 @@
 import "server-only";
 import { createServerClient } from "@/lib/supabase/server";
-import type { Transcript } from "@/lib/ai/xai";
-import type { Job, JobResult, JobUsage } from "./types";
-
-export async function createJob(input: {
-  filePath: string;
-  fileName: string;
-  fileSize: number;
-  mimeType: string;
-  durationSec: number;
-  estimatedSec: number;
-}) {
-  const { data, error } = await createServerClient()
-    .from("jobs")
-    .insert({
-      file_path: input.filePath,
-      file_name: input.fileName,
-      file_size: input.fileSize,
-      mime_type: input.mimeType,
-      duration_sec: input.durationSec,
-      estimated_sec: input.estimatedSec,
-    })
-    .select("id")
-    .single();
-  if (error) throw error;
-  return data.id as string;
-}
+import type { Job, JobResult, JobUsage, Transcript } from "./types";
 
 export async function createYoutubeJob(url: string, estimatedSec: number) {
   const { data, error } = await createServerClient()

@@ -8,5 +8,3 @@ export function createServerClient() {
   if (!url || !key) throw new Error("Supabase 환경 변수가 없습니다.");
   return createClient(url, key, { auth: { persistSession: false } });
 }
-
-export const VIDEO_BUCKET = "videos";

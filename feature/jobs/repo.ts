@@ -2,10 +2,10 @@ import "server-only";
 import { createServerClient } from "@/lib/supabase/server";
 import type { Job, JobResult, JobUsage, Transcript } from "./types";
 
-export async function createYoutubeJob(url: string, estimatedSec: number) {
+export async function createJob(url: string, estimatedSec: number) {
   const { data, error } = await createServerClient()
     .from("jobs")
-    .insert({ source_type: "youtube", source_url: url, estimated_sec: estimatedSec })
+    .insert({ source_url: url, estimated_sec: estimatedSec })
     .select("id")
     .single();
   if (error) throw error;

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { countJobsToday, createYoutubeJob } from "@/feature/jobs/repo";
+import { countJobsToday, createJob } from "@/feature/jobs/repo";
 import { YOUTUBE_ESTIMATED_SEC, dailyJobLimit } from "@/feature/jobs/limits";
 import { parseYoutube } from "@/feature/jobs/youtube";
 
@@ -13,6 +13,6 @@ export async function POST(req: NextRequest) {
 
   // 쇼츠 주소였는지는 결과 화면의 플레이어 비율에 쓰므로 원래 형태로 저장한다
   const url = parsed.shorts ? `https://www.youtube.com/shorts/${parsed.id}` : parsed.url;
-  const id = await createYoutubeJob(url, YOUTUBE_ESTIMATED_SEC);
+  const id = await createJob(url, YOUTUBE_ESTIMATED_SEC);
   return NextResponse.json({ id, estimatedSec: YOUTUBE_ESTIMATED_SEC });
 }

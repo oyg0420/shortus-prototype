@@ -1,8 +1,10 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ButtonLink } from "@/ui/Button";
 import { GITHUB_URL } from "@/ui/layout/links";
 
-export function Header() {
+// account: 로그인 상태 영역. ui는 인증을 모르므로 바깥(app/layout)에서 넣는다
+export function Header({ account }: { account?: ReactNode }) {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-wrap items-center gap-3 px-4 sm:px-6">
@@ -16,6 +18,7 @@ export function Header() {
         <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="hidden text-sm text-mute hover:text-fg sm:block">
           GitHub
         </a>
+        {account}
         <ButtonLink href="/" size="sm">
           새로 만들기
         </ButtonLink>

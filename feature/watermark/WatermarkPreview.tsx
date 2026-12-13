@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { ShortUsMark } from "./ShortUsMark";
 
 type Variant = "A" | "B";
 
 const VARIANTS: Record<Variant, { label: string; note: string }> = {
-  A: { label: "A. 기존", note: "오른쪽 아래 작은 글자. 시청에 거의 방해가 되지 않아 지우지 않고 올리기 쉽습니다." },
-  B: { label: "B. 신규", note: "화면 아래쪽 가운데, 크기와 진하기를 높였습니다. 내용은 가리지 않습니다." },
+  A: { label: "A. 기존", note: "오른쪽 아래 작은 워터마크. 시청에 거의 방해가 되지 않아 지우지 않고 올리기 쉽습니다." },
+  B: { label: "B. 신규", note: "같은 워터마크를 화면 아래쪽 가운데로 옮기고 크기를 키웠습니다. 내용은 가리지 않습니다." },
 };
 
 // 가설 1-1. 영상에 새기지 않고 화면 위에 겹쳐 같은 영상에서 비교한다
@@ -27,11 +28,11 @@ export function WatermarkPreview({ videoId, shorts }: { videoId: string; shorts:
           className="h-full w-full"
         />
         {variant === "A" ? (
-          <span className="pointer-events-none absolute bottom-14 right-3 text-[10px] font-bold text-white/45">ShortUs</span>
+          <ShortUsMark className="pointer-events-none absolute bottom-14 right-3 text-[14px] opacity-80" />
         ) : (
-          <span className={`pointer-events-none absolute inset-x-0 bottom-[22%] text-center font-extrabold ${vertical ? "text-[28px]" : "text-lg"} tracking-tight text-white/60 [text-shadow:0_2px_8px_rgb(0_0_0/0.5)]`}>
-            Made with ShortUs
-          </span>
+          <ShortUsMark
+            className={`pointer-events-none absolute bottom-[20%] left-1/2 -translate-x-1/2 opacity-90 ${vertical ? "text-[44px]" : "text-[28px]"}`}
+          />
         )}
       </div>
 

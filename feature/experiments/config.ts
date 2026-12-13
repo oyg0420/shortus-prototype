@@ -45,7 +45,6 @@ export const EXPERIMENT_INFO: Record<
 export const EVENT_NAMES = [
   "result_view",
   "download_click",
-  "channel_upload_click",
   "watermark_free_click",
   "pricing_view",
   "checkout_click",

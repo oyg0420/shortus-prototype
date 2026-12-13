@@ -1,5 +1,5 @@
 import type { TitlePair, Variant } from "@/feature/jobs/types";
-import { IconBack, IconBookmark, IconComment, IconLike, IconMore, IconRemix, IconSearch, IconShare, IconYoutube } from "@/ui/icons";
+import { IconBack, IconBookmark, IconComment, IconLike, IconMore, IconRemix, IconSearch, IconShare } from "@/ui/icons";
 import { ShortUsMark } from "./ShortUsMark";
 
 // 쇼더스 결과 화면의 휴대폰 미리보기. 위에 제목 두 줄, 가운데 영상(30초 구간), 아래 자막.
@@ -59,7 +59,7 @@ export function ShortsPreview({
           <ShortUsMark className="pointer-events-none absolute bottom-[19%] left-1/2 z-10 -translate-x-1/2 text-[40px] opacity-90" />
         )}
 
-        <div className="pointer-events-none absolute bottom-[14%] right-2 flex flex-col items-center gap-3 text-[22px]">
+        <div className="pointer-events-none absolute bottom-[12%] right-2 flex flex-col items-center gap-3 text-[22px]">
           {side.map((s) => (
             <span key={s.label} className="flex flex-col items-center">
               {s.icon}
@@ -68,7 +68,7 @@ export function ShortsPreview({
           ))}
         </div>
 
-        <div className="pointer-events-none absolute inset-x-4 bottom-12">
+        <div className="pointer-events-none absolute inset-x-4 bottom-5">
           <div className="flex items-center gap-2 text-xs font-bold">
             <span className="size-6 rounded-full bg-white" />
             @내채널
@@ -80,14 +80,6 @@ export function ShortsPreview({
           </div>
         </div>
 
-        <div className="absolute inset-x-0 bottom-3 flex justify-center">
-          <span className="flex items-center gap-1.5 rounded-full border border-white/25 px-3.5 py-1.5 text-xs text-white/80">
-            <span className="text-sm text-white/70">
-              <IconYoutube />
-            </span>
-            유튜브 화면 · 바꾸기
-          </span>
-        </div>
       </div>
     </div>
   );

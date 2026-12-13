@@ -6,25 +6,11 @@ import { useRouter } from "next/navigation";
 import { titleFor, type Job, type JobResult, type Variants } from "@/feature/jobs/types";
 import { CandidateThumb, ShortsPreview } from "@/feature/watermark/ShortsPreview";
 import { track } from "@/feature/experiments/track";
-import {
-  IconCheckCircle,
-  IconDownload,
-  IconEraser,
-  IconFilm,
-  IconFocus,
-  IconGift,
-  IconMonitor,
-  IconPalette,
-  IconPlus,
-  IconStamp,
-  IconUpload,
-} from "@/ui/icons";
+import { IconCheckCircle, IconDownload, IconGift, IconPlus, IconStamp } from "@/ui/icons";
 
+// 이 프로토타입에서 동작하는 Pro 기능은 가설 1-1의 측정 지점인 워터마크 없이 저장 하나다
 const PRO_FEATURES = [
   { key: "watermark", icon: <IconStamp />, name: "워터마크 없이 저장", text: "쇼더스 워터마크 없이 내 로고를 넣어요" },
-  { key: "speaker", icon: <IconFocus />, name: "화자 추적", text: "말하는 사람을 따라 화면을 맞춰요" },
-  { key: "subtitle", icon: <IconEraser />, name: "원본 자막 지우기", text: "원본 영상에 있던 자막을 지워요" },
-  { key: "4k", icon: <IconMonitor />, name: "4K로 저장", text: "더 선명한 4K 화질로 저장해요" },
 ];
 
 function formatDate(iso: string) {
@@ -116,13 +102,7 @@ export function ResultView({
         <div className="mt-7 rounded-[24px] border border-line bg-panel p-6 shadow-[0_2px_12px_rgb(0_0_0/0.04)]">
           <p className="text-xl font-bold">이 영상 어땠어요?</p>
           <p className="mt-2 text-mute">
-            10초면 끝나요.
-            <br />
-            남겨 주신 의견은 쇼더스 팀이 직접 보고 고쳐요.
-          </p>
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1.5 text-sm font-bold text-brand">
-            <IconGift />
-            답하면 5크레딧을 돌려드려요 <span className="font-normal">· 이번 달 남은 몫 5</span>
+            10초면 끝나요. 남겨 주신 점수는 실험 지표로 씁니다.
           </p>
           <div className="mt-5 grid grid-cols-5 gap-2.5">
             {[1, 2, 3, 4, 5].map((n) => (
@@ -145,7 +125,7 @@ export function ResultView({
             <span>매우 아쉬워요</span>
             <span>매우 좋아요</span>
           </div>
-          {rating !== null && <p className="mt-3 text-sm text-success">고마워요. 5크레딧을 넣어 드렸어요.</p>}
+          {rating !== null && <p className="mt-3 text-sm text-success">고마워요. 점수를 남겼어요.</p>}
         </div>
 
         <p className="mt-7 text-sm text-mute">
@@ -154,48 +134,19 @@ export function ResultView({
             요금제 보기
           </Link>
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <div className="mt-3">
           <button
             type="button"
             onClick={onDownload}
-            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-hot text-lg font-bold text-white shadow-hot"
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-hot text-lg font-bold text-white shadow-hot"
           >
             <IconDownload />
             PC에 저장
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              log("channel_upload_click");
-              setToast("프로토타입이라 채널에 올리지 않습니다.");
-            }}
-            className="flex h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-panel text-lg font-bold"
-          >
-            <IconUpload />
-            채널에 올리기
-          </button>
         </div>
 
         <hr className="my-8 border-line" />
-        <p className="text-lg font-bold">다듬기</p>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          {[
-            { icon: <IconPalette />, label: "디자인 변경" },
-            { icon: <IconFilm />, label: "고급 에디터" },
-          ].map((b) => (
-            <button
-              key={b.label}
-              type="button"
-              onClick={() => setToast("프로토타입이라 동작하지 않습니다.")}
-              className="flex h-14 items-center justify-center gap-2 rounded-full border border-line bg-panel text-lg"
-            >
-              {b.icon}
-              {b.label}
-            </button>
-          ))}
-        </div>
-        <p className="mt-6 text-center text-mute">⋯ 더보기</p>
-        <Link href="/" className="mt-6 flex items-center gap-2 text-mute hover:text-fg">
+        <Link href="/" className="flex items-center gap-2 text-mute hover:text-fg">
           <IconPlus />새 숏폼 만들기
         </Link>
 
